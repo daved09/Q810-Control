@@ -1,0 +1,14 @@
+[Unit]
+Description=Q810 Control (unofficial): device state and PipeWire filters for the JBL Quantum 810 Wireless
+After=pipewire.service wireplumber.service
+Wants=pipewire.service
+
+[Service]
+ExecStart=%h/.local/bin/quantumd
+Restart=on-failure
+RestartSec=3
+# 3 = a quantumd is already running (e.g. started by hand): don't restart.
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=default.target

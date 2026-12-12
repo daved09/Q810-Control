@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Q810 Control
+GenericName=Headset Control
+Comment=Unofficial control for the JBL Quantum 810 Wireless on Linux
+Exec=quantum-gui
+Icon=quantum-engine
+Categories=AudioVideo;Audio;Settings;
+Keywords=JBL;Quantum;Q810;Headset;Equalizer;

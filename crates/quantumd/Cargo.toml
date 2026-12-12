@@ -1,0 +1,14 @@
+[package]
+name = "quantumd"
+description = "Background daemon for the JBL Quantum 810 Wireless (unofficial): device state, PipeWire filters, socket API"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+quantum-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+libc.workspace = true

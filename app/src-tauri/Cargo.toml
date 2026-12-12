@@ -1,0 +1,16 @@
+[package]
+name = "quantum-gui"
+description = "GUI for the JBL Quantum 810 Wireless (unofficial)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+quantum-core.workspace = true
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

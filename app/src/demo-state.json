@@ -1,0 +1,157 @@
+{
+ "device_connected": true,
+ "device_path": "/dev/hidraw11",
+ "device_error": null,
+ "status": {
+  "wireless_connected": true,
+  "battery_percent": 90,
+  "anc": "anc",
+  "sidetone": "off",
+  "auto_off_minutes": 30,
+  "light_on": false,
+  "mic_state_raw": 0,
+  "game_chat_balance_raw": 15,
+  "bluetooth_state_raw": 0,
+  "firmware": [
+   "2.3.0",
+   "2.3.0",
+   "2.0.1",
+   "2.3.0"
+  ]
+ },
+ "audio": {
+  "enabled": true,
+  "eq_gains": [
+   3,
+   2.5,
+   1.5,
+   0.5,
+   0,
+   0,
+   -0.5,
+   -1,
+   -1.5,
+   -2
+  ],
+  "eq_preset": "Warm",
+  "surround": true,
+  "hrtf_file": "/usr/share/libmysofa/MIT_KEMAR_normal_pinna.sofa",
+  "mic_noise_suppression": false,
+  "mic_vad_threshold": 50.0,
+  "make_default": false
+ },
+ "audio_status": {
+  "game_running": true,
+  "surround_running": true,
+  "mic_running": false,
+  "rnnoise_available": false,
+  "hrtf_files": [
+   "/usr/share/libmysofa/MIT_KEMAR_normal_pinna.sofa",
+   "/usr/share/libmysofa/default.sofa"
+  ],
+  "nodes": {
+   "game_sink": "alsa_output.usb-Harman_International_Inc_JBL_Quantum810_Wireless-00.stereo-game-output",
+   "chat_sink": null,
+   "chat_source": "alsa_input.usb-Harman_International_Inc_JBL_Quantum810_Wireless-00.mono-chat-input"
+  },
+  "preamp_db": -3.99
+ },
+ "eq_presets": [
+  {
+   "name": "Flat",
+   "gains": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Low End",
+   "gains": [
+    5.0,
+    4.0,
+    2.5,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Warm",
+   "gains": [
+    3.0,
+    2.5,
+    1.5,
+    0.5,
+    0.0,
+    0.0,
+    -0.5,
+    -1.0,
+    -1.5,
+    -2.0
+   ]
+  },
+  {
+   "name": "Bright",
+   "gains": [
+    -1.0,
+    -1.0,
+    -0.5,
+    0.0,
+    0.0,
+    0.5,
+    1.5,
+    2.5,
+    3.0,
+    2.5
+   ]
+  },
+  {
+   "name": "Voice",
+   "gains": [
+    -4.0,
+    -3.0,
+    -2.0,
+    -0.5,
+    1.0,
+    2.5,
+    3.0,
+    2.0,
+    0.5,
+    -1.0
+   ]
+  },
+  {
+   "name": "Late Night",
+   "gains": [
+    -3.0,
+    -2.0,
+    -1.0,
+    0.0,
+    0.5,
+    0.5,
+    0.0,
+    -0.5,
+    -1.5,
+    -2.5
+   ]
+  }
+ ],
+ "light_presets": [
+  "White",
+  "Ocean",
+  "Ember",
+  "Rainbow"
+ ]
+}

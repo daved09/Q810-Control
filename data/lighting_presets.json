@@ -1,0 +1,53 @@
+[
+  {
+    "name": "White",
+    "groups": [
+      { "group": "logo", "speed": 50, "key_frames": [{ "r": 255, "g": 255, "b": 255, "effect": "solid" }] },
+      { "group": "ring", "speed": 50, "key_frames": [{ "r": 255, "g": 255, "b": 255, "effect": "solid" }] }
+    ]
+  },
+  {
+    "name": "Ocean",
+    "groups": [
+      { "group": "logo", "speed": 25, "key_frames": [{ "r": 0, "g": 90, "b": 255, "effect": "breathing" }] },
+      {
+        "group": "ring", "speed": 50,
+        "key_frames": [
+          { "r": 0, "g": 40, "b": 255, "effect": "wave" },
+          { "r": 0, "g": 200, "b": 255, "effect": "wave" },
+          { "r": 0, "g": 255, "b": 160, "effect": "wave" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ember",
+    "groups": [
+      { "group": "logo", "speed": 50, "key_frames": [{ "r": 255, "g": 140, "b": 0, "effect": "solid" }] },
+      {
+        "group": "ring", "speed": 25,
+        "key_frames": [
+          { "r": 255, "g": 30, "b": 0, "effect": "breathing" },
+          { "r": 255, "g": 110, "b": 0, "effect": "breathing" }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rainbow",
+    "groups": [
+      { "group": "logo", "speed": 50, "key_frames": [{ "r": 255, "g": 255, "b": 255, "effect": "solid" }] },
+      {
+        "group": "ring", "speed": 75,
+        "key_frames": [
+          { "r": 255, "g": 0, "b": 0, "effect": "spin_cw" },
+          { "r": 255, "g": 160, "b": 0, "effect": "spin_cw" },
+          { "r": 255, "g": 255, "b": 0, "effect": "spin_cw" },
+          { "r": 0, "g": 255, "b": 0, "effect": "spin_cw" },
+          { "r": 0, "g": 120, "b": 255, "effect": "spin_cw" },
+          { "r": 170, "g": 0, "b": 255, "effect": "spin_cw" }
+        ]
+      }
+    ]
+  }
+]

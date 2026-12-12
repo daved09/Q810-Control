@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Q810 Control contributors"
+            }
+        ],
+        "Category": "Hardware",
+        "Description": "Unofficial widget for the JBL Quantum 810 Wireless: battery, microphone, ANC, sidetone and lighting",
+        "EnabledByDefault": true,
+        "Icon": "audio-headset",
+        "Id": "q810control.plasmoid",
+        "License": "MIT OR Apache-2.0",
+        "Name": "Q810 Control",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}

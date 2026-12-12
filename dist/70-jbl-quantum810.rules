@@ -1,0 +1,8 @@
+# Q810 Control (unofficial): grant the logged-in user access to the control
+# interface (hidraw) of the JBL Quantum 810 Wireless.
+# Important: the file name must sort before 73-seat-late.rules, otherwise TAG "uaccess"
+# is set too late and the access rights (ACL) are not granted.
+# Installation:
+#   sudo install -m644 70-jbl-quantum810.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0ecb", ATTRS{idProduct}=="2069", TAG+="uaccess"
