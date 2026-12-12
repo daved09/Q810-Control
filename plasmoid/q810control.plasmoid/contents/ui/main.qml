@@ -38,6 +38,9 @@ PlasmoidItem {
     readonly property string anc: headsetOn && status.anc ? status.anc : ""
     readonly property string sidetone: headsetOn && status.sidetone ? status.sidetone : ""
     readonly property bool lightOn: headsetOn && status.light_on === true
+    /// Bluetooth device (e.g. phone) connected to the headset.
+    readonly property bool btConnected: headsetOn && status.bluetooth_connected === true
+    readonly property string btDevice: btConnected && status.bluetooth_device ? status.bluetooth_device : ""
     readonly property var lightPresets: st ? st.light_presets : []
 
     readonly property string ctl: Plasmoid.configuration.quantumctlPath || "quantumctl"
@@ -68,6 +71,8 @@ PlasmoidItem {
         if (anc)
             parts.push(i18n("Noise cancelling: %1", ancLabels[anc] || anc));
         parts.push(micMuted ? i18n("Microphone muted") : i18n("Microphone on"));
+        if (btConnected)
+            parts.push(btDevice ? i18n("Bluetooth: %1", btDevice) : i18n("Bluetooth connected"));
         return parts.join("\n");
     }
 
@@ -233,6 +238,19 @@ PlasmoidItem {
             else if (!wasOn && isOn) {
                 const b = next.status.battery_percent;
                 notify(i18n("Headset connected"), b !== null ? i18n("Battery %1 %", b) : "", "notification");
+            }
+        }
+
+        // Only while the headset stays on: switching it off also ends the Bluetooth link.
+        if (cfg.notifyBluetooth && wasOn && isOn) {
+            const btWas = prev.status.bluetooth_connected === true;
+            const btIs = next.status.bluetooth_connected === true;
+            if (!btWas && btIs) {
+                const name = next.status.bluetooth_device;
+                notify(i18n("Bluetooth connected"), name ? i18n("%1 is connected to the headset.", name) : i18n("A Bluetooth device is connected to the headset."), "notification");
+            } else if (btWas && !btIs) {
+                const name = prev.status.bluetooth_device;
+                notify(i18n("Bluetooth disconnected"), name ? i18n("%1 was disconnected from the headset.", name) : i18n("The Bluetooth device was disconnected from the headset."), "notification");
             }
         }
 

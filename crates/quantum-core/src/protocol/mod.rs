@@ -18,8 +18,8 @@ pub use lighting::{
 };
 pub use status::Status;
 pub use values::{
-    decode_auto_off, decode_firmware, decode_string, encode_auto_off, mic_muted, AUTO_OFF_CHOICES,
-    BALANCE_MAX,
+    decode_auto_off, decode_bt_name, decode_firmware, decode_string, encode_auto_off, mic_muted,
+    AUTO_OFF_CHOICES, BALANCE_MAX, BT_DEVICE_NAME_LEN,
 };
 
 pub const VENDOR_ID: u16 = 0x0ECB;

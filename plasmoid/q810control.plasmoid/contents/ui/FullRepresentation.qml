@@ -149,6 +149,28 @@ PlasmaExtras.Representation {
                 }
             }
 
+            // Bluetooth device connected to the headset (display only)
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                Layout.rightMargin: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    source: full.p.btConnected ? "network-bluetooth-activated" : "network-bluetooth-inactive"
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: !full.p.btConnected ? i18n("No Bluetooth device")
+                        : full.p.btDevice ? i18n("Bluetooth: %1", full.p.btDevice)
+                        : i18n("Bluetooth connected")
+                    opacity: full.p.btConnected ? 1 : 0.6
+                }
+            }
+
             Kirigami.Separator { Layout.fillWidth: true }
 
             // Noise cancelling

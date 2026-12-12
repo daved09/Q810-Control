@@ -1,4 +1,5 @@
-//! Encoding of simple single values: auto-off, balance, microphone, firmware, serial number.
+//! Encoding of simple single values: auto-off, balance, microphone, firmware, serial number,
+//! Bluetooth device name.
 
 use crate::Error;
 
@@ -43,6 +44,22 @@ pub fn decode_string(raw: &[u8]) -> String {
     String::from_utf8_lossy(&raw[..end]).trim().to_string()
 }
 
+/// Length of the Bluetooth device name report (0x5B) without the ID.
+pub const BT_DEVICE_NAME_LEN: usize = 63;
+
+/// Bluetooth device name (0x5B): byte 0 = name length, byte 1 = unknown (0 so far),
+/// then the name as UTF-8. `None` if the length is 0.
+pub fn decode_bt_name(raw: &[u8]) -> Option<String> {
+    let (&len, rest) = raw.split_first()?;
+    let name = rest.get(1..)?;
+    let name = &name[..(len as usize).min(name.len())];
+    let s = String::from_utf8_lossy(name)
+        .trim_end_matches('\0')
+        .trim()
+        .to_string();
+    (!s.is_empty()).then_some(s)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,5 +80,17 @@ mod tests {
             vec!["2.3.0", "2.3.0", "2.0.1", "2.3.0"]
         );
         assert!(mic_muted(0) && !mic_muted(1));
+    }
+
+    #[test]
+    fn bt_name() {
+        // As read from the device, including stale bytes after the name.
+        let mut raw = vec![9, 0];
+        raw.extend_from_slice(b"Pixel 10a");
+        raw.extend_from_slice(&[2, 0, 0]);
+        assert_eq!(decode_bt_name(&raw).as_deref(), Some("Pixel 10a"));
+        assert_eq!(decode_bt_name(&[0; 63]), None);
+        assert_eq!(decode_bt_name(&[200, 0, b'A']).as_deref(), Some("A"));
+        assert_eq!(decode_bt_name(&[]), None);
     }
 }

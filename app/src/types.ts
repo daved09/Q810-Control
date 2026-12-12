@@ -14,7 +14,8 @@ export interface Status {
   light_on: boolean | null;
   mic_state_raw: number | null;
   game_chat_balance_raw: number | null;
-  bluetooth_state_raw: number | null;
+  bluetooth_connected: boolean | null;
+  bluetooth_device: string | null;
   firmware: string[] | null;
   errors?: string[];
 }

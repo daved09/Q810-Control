@@ -183,8 +183,14 @@ fn print_status(st: &Status) {
             }),
         ),
         (
-            "Bluetooth (raw)",
-            opt(&st.bluetooth_state_raw, |v| v.to_string()),
+            "Bluetooth",
+            opt(&st.bluetooth_connected, |v| {
+                match (v, &st.bluetooth_device) {
+                    (true, Some(name)) => format!("connected ({name})"),
+                    (true, None) => "connected".into(),
+                    (false, _) => "not connected".into(),
+                }
+            }),
         ),
         ("Firmware", opt(&st.firmware, |v| v.join(" / "))),
     ];

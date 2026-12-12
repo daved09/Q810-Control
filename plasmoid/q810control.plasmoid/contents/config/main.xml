@@ -17,6 +17,9 @@
     <entry name="notifyConnection" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="notifyBluetooth" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="notifyBattery" type="Bool">
       <default>true</default>
     </entry>

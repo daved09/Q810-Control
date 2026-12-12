@@ -61,6 +61,14 @@ impl<T: Transport> Headset<T> {
         self.get_u8(id::BATTERY)
     }
 
+    /// Name of the Bluetooth device connected to the headset, `None` if there is none.
+    pub fn bluetooth_device(&mut self) -> Result<Option<String>, Error> {
+        Ok(protocol::decode_bt_name(&self.t.get_feature(
+            id::BT_DEVICE_NAME,
+            protocol::BT_DEVICE_NAME_LEN,
+        )?))
+    }
+
     pub fn status(&mut self) -> Status {
         let mut st = Status::default();
         let mut errors = Vec::new();
@@ -102,7 +110,16 @@ impl<T: Transport> Headset<T> {
         read!(light_on, self.get_u8(id::LIGHT_GET).map(|v| v == 1));
         read!(mic_state_raw, self.get_u8(id::MIC_STATE));
         read!(game_chat_balance_raw, self.get_u8(id::BALANCE));
-        read!(bluetooth_state_raw, self.get_u8(id::BT_STATE));
+        read!(
+            bluetooth_connected,
+            self.get_u8(id::BT_STATE).map(|v| v == 1)
+        );
+        if st.bluetooth_connected == Some(true) {
+            match self.bluetooth_device() {
+                Ok(name) => st.bluetooth_device = name,
+                Err(err) => errors.push(err.to_string()),
+            }
+        }
         read!(
             firmware,
             self.t
@@ -202,7 +219,8 @@ pub(crate) mod tests {
             (id::LIGHT_GET, vec![0]),
             (id::MIC_STATE, vec![0]),
             (id::BALANCE, vec![15]),
-            (id::BT_STATE, vec![0]),
+            (id::BT_STATE, vec![1]),
+            (id::BT_DEVICE_NAME, b"\x09\x00Pixel 10a".to_vec()),
             (id::FW_VERSION, vec![0, 3, 2, 0, 3, 2, 1, 0, 2, 0, 3, 2]),
         ] {
             f.values.insert(k, v);
@@ -219,6 +237,8 @@ pub(crate) mod tests {
         assert_eq!(st.battery_percent, Some(90));
         assert_eq!(st.anc, Some(Anc::Anc));
         assert_eq!(st.auto_off_minutes, Some(30));
+        assert_eq!(st.bluetooth_connected, Some(true));
+        assert_eq!(st.bluetooth_device.as_deref(), Some("Pixel 10a"));
         assert_eq!(st.firmware.unwrap()[2], "2.0.1");
     }
 

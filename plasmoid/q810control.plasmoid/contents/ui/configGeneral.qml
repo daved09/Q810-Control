@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 KCM.SimpleKCM {
     property alias cfg_showBatteryInPanel: showBattery.checked
     property alias cfg_notifyConnection: notifyConnection.checked
+    property alias cfg_notifyBluetooth: notifyBluetooth.checked
     property alias cfg_notifyBattery: notifyBattery.checked
     property alias cfg_batteryThreshold: threshold.value
     property alias cfg_quantumctlPath: ctlPath.text
@@ -25,6 +26,10 @@ KCM.SimpleKCM {
             id: notifyConnection
             Kirigami.FormData.label: i18n("Notify:")
             text: i18n("when the headset or dongle connects or disconnects")
+        }
+        QQC2.CheckBox {
+            id: notifyBluetooth
+            text: i18n("when a Bluetooth device connects to the headset or disconnects")
         }
         QQC2.CheckBox {
             id: notifyBattery

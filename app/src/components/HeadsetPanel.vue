@@ -25,7 +25,6 @@ const autoOff = [
   { v: 120, l: "2 h" },
 ];
 const fwLabels = ["Dongle", "Headset-MCU", "BT (AB1568)", "USB (AB1565)"];
-const raw = (v: number | null | boolean) => (v == null ? "?" : String(v));
 </script>
 
 <template>
@@ -74,7 +73,8 @@ const raw = (v: number | null | boolean) => (v == null ? "?" : String(v));
         {{ st.game_chat_balance_raw }} / 16
       </span>
       <span v-else>?</span>
-      <span>Bluetooth (raw)</span><span>{{ raw(st.bluetooth_state_raw) }}</span>
+      <span>Bluetooth</span>
+      <span>{{ st.bluetooth_connected == null ? "?" : st.bluetooth_connected ? "connected" + (st.bluetooth_device ? ` (${st.bluetooth_device})` : "") : "not connected" }}</span>
       <template v-for="(v, i) in st.firmware ?? []" :key="i">
         <span>Firmware {{ fwLabels[i] }}</span><span>{{ v }}</span>
       </template>

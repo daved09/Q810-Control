@@ -61,12 +61,13 @@ Multi-byte values are packed, little-endian.
 | Function | Read ID | Write ID | Value | Status |
 |---|---|---|---|---|
 | Noise control | `0x45` | `0x46` | `u8`: 0 = off, 1 = ANC, 2 = talk-through (3 exists in the value range but is not supported by this model) | verified (read + write) |
-| Bluetooth state | `0x47` | – | `u8`, meaning **unknown** (always `0` so far). Shown raw | read verified, meaning unknown |
+| Bluetooth state | `0x47` | – | `u8`: 1 = a Bluetooth device (e.g. a phone) is connected to the headset, 0 = none | verified |
 | Battery | `0x49` | – | `u8`, percent | verified |
 | Lighting on/off | `0x4A` | `0x4B` | `u8`: 0 = off, 1 = on | verified (read + write) |
 | Lighting animation header | – | `0x4C` | 3 bytes, see [Lighting](#lighting) | verified |
 | Lighting key frame | – | `0x4D` | 7 bytes, see [Lighting](#lighting) | verified |
 | Firmware version | `0x51` | – | 12 bytes, see below | verified |
+| Bluetooth device name | `0x5B` | – | 63 bytes, see [Bluetooth device name](#bluetooth-device-name) | verified (connected state) |
 | Sidetone | `0x5C` | `0x5D` | `u8`: 0 = off, 1 = low, 2 = medium, 3 = high | verified (read + write) |
 | Serial number | `0x61` | – | 16 bytes ASCII, NUL-padded | verified |
 | Game/chat balance | `0x62` | – | `u8`, 0 … 16, centre 8 (set by the wheel on the headset, read-only) | verified; which end is "game" is **unknown** |
@@ -79,6 +80,23 @@ Multi-byte values are packed, little-endian.
 `0x51` returns four triplets `(build, minor, major)`, one per internal component. The author's device reports
 `2.3.0 / 2.3.0 / 2.0.1 / 2.3.0`.
 
+### Bluetooth device name
+
+`0x5B` returns the name of the Bluetooth device connected to the headset:
+
+| Byte | Meaning |
+|---|---|
+| 0 | name length `n` |
+| 1 | unknown, `0` so far |
+| 2 … 2+n−1 | name, UTF-8 (ASCII observed), not NUL-terminated |
+
+Example (own device, phone connected): `09 00 50 69 78 65 6C 20 31 30 61` → "Pixel 10a".
+
+The bytes after the name are not reliable: the dongle answers every feature read with the requested length and
+fills the rest with whatever its buffer held from the previous report. Read with the length from the report
+descriptor (63) and only trust `n` bytes. Whether the name is cleared after a disconnect is **not verified**; the
+implementation only reads it while `0x47` = 1 and drops it on the disconnect notification.
+
 ### Reports this project never sends
 
 The control interface also carries reports for firmware update, factory reset and reboot. Sending them can
@@ -87,15 +105,16 @@ including through `quantumctl raw`. Firmware updates are out of scope for this p
 
 ### Other IDs
 
-The report descriptor contains further feature report IDs (for example `0x50`, `0x5A`, `0x5B`, `0x63`–`0x66`,
-`0x69`, `0x71`). They are **not used** by this project; their meaning on this model is unknown or unverified.
+The report descriptor contains further feature report IDs (for example `0x50`, `0x5A`, `0x63`–`0x66`, `0x69`,
+`0x71`). With a phone connected via Bluetooth, `0x50`, `0x5A`, `0x63`–`0x66` and `0x69` read as all zero and `0x71`
+(63 bytes) as `01 02 00 …`. They are **not used** by this project; their meaning on this model is unknown or unverified.
 
 ## Notifications (input reports)
 
 | ID | Meaning | Value | Status |
 |---|---|---|---|
 | `0x02` | noise control changed (button on headset) | as `0x45` | verified |
-| `0x03` | Bluetooth state changed | as `0x47`, meaning unknown | implemented, not verified |
+| `0x03` | Bluetooth device connected (1) / disconnected (0) | as `0x47`; carries no name, read `0x5B` afterwards | verified |
 | `0x06` | microphone mute changed | as `0x67` (0 = muted) | verified |
 | `0x07` | lighting on/off changed | as `0x4A` | implemented, not verified |
 | `0x08` | battery level changed | percent | verified |
@@ -153,6 +172,5 @@ optional SOFA/HRTF spatializer and RNNoise). No vendor DSP parameters are used.
 ## Open questions
 
 - Direction of the game/chat balance wheel (which end of 0 … 16 favours game audio).
-- Meaning of the Bluetooth state (`0x47` / `0x03`).
 - Meaning of `start_segment` in lighting key frames.
 - Behaviour of other firmware versions and of other models in the series (untested; see README).

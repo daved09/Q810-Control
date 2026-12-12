@@ -28,8 +28,8 @@ Other models are not supported just because they look similar. If you own one an
 
 | Area | What works |
 |---|---|
-| Headset | Noise control (off / ANC / talk-through), sidetone (4 levels), auto power-off (off / 30 / 60 / 120 min), battery, firmware version, microphone mute state, game/chat balance wheel, dongle ↔ headset link state |
-| Events | Live notifications for battery, mute button, balance wheel and ANC button (verified); headset on/off, lighting and sidetone changes (implemented, not fully verified) |
+| Headset | Noise control (off / ANC / talk-through), sidetone (4 levels), auto power-off (off / 30 / 60 / 120 min), battery, firmware version, microphone mute state, game/chat balance wheel, dongle ↔ headset link state, Bluetooth device connected to the headset (state and name) |
+| Events | Live notifications for battery, mute button, balance wheel, ANC button and Bluetooth connect/disconnect (verified); headset on/off, lighting and sidetone changes (implemented, not fully verified) |
 | Lighting | On/off, colour + effect (solid, breathing, wave, glitch, spin, rise) per LED group (logo, ring), multi-key-frame presets |
 | Presets | A few example presets shipped with the project (own values, see [Presets](#presets)); user-defined EQ and lighting presets via JSON files |
 | Equalizer | 10 bands (31 Hz – 16 kHz, ±12 dB), automatic negative pre-gain against clipping, changes apply live without audio dropouts |
@@ -132,7 +132,8 @@ make uninstall-applet
 Add it via right-click on the panel → *Add Widgets…* → *Q810 Control*, or enable it in the system tray settings.
 The icon and tooltip show battery and microphone state; the popup switches noise control, sidetone and lighting
 (on/off, presets). Middle-click cycles noise control. Notifications are shown when the headset or dongle
-connects/disconnects and on low battery (threshold configurable). The gear button opens the desktop app.
+connects/disconnects, when a Bluetooth device (e.g. a phone) connects to or disconnects from the headset, and on
+low battery (each configurable). The gear button opens the desktop app.
 
 The widget needs the running `quantumd` service and talks to it through `quantumctl ipc` (QML cannot open Unix
 sockets). If the service is not running, the popup offers to start it.
@@ -174,8 +175,7 @@ and `ring`, speed 1–100, at most 10 key frames per group, effects as listed in
 ## Known limitations
 
 - Tested with a single headset/dongle and one firmware version only.
-- Unknown: which end of the balance wheel favours game vs. chat, the meaning of the Bluetooth state value, and the
-  lighting `start_segment` field (see [PROTOCOL.md](PROTOCOL.md#open-questions)).
+- Unknown: which end of the balance wheel favours game vs. chat, and the lighting `start_segment` field (see [PROTOCOL.md](PROTOCOL.md#open-questions)).
 - There is no device-specific factory sound correction; the equalizer starts flat.
 - Virtual surround quality depends entirely on the chosen HRTF file.
 - Game/chat mixing: the default PipeWire profile exposes only the game output and the chat microphone. The profile

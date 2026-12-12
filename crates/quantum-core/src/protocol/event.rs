@@ -9,7 +9,8 @@ use super::id;
 #[serde(tag = "event", content = "value", rename_all = "snake_case")]
 pub enum Event {
     Anc(u8),
-    Bluetooth(u8),
+    /// Bluetooth device connected to the headset (true) or disconnected (false).
+    Bluetooth(bool),
     Mic(u8),
     Light(bool),
     Battery(u8),
@@ -24,7 +25,7 @@ pub fn parse_input(data: &[u8]) -> Option<Event> {
     let v = rest.first().copied();
     Some(match (rid, v) {
         (id::IN_ANC, Some(v)) => Event::Anc(v),
-        (id::IN_BT_STATE, Some(v)) => Event::Bluetooth(v),
+        (id::IN_BT_STATE, Some(v)) => Event::Bluetooth(v == 1),
         (id::IN_MIC, Some(v)) => Event::Mic(v),
         (id::IN_LIGHT, Some(v)) => Event::Light(v == 1),
         (id::IN_BATTERY, Some(v)) => Event::Battery(v),
@@ -46,6 +47,8 @@ mod tests {
     fn input_parsing() {
         assert_eq!(parse_input(&[0x08, 0x5A]), Some(Event::Battery(90)));
         assert_eq!(parse_input(&[0x09, 0x01]), Some(Event::Wireless(true)));
+        assert_eq!(parse_input(&[0x03, 0x00]), Some(Event::Bluetooth(false)));
+        assert_eq!(parse_input(&[0x03, 0x01]), Some(Event::Bluetooth(true)));
         assert_eq!(
             parse_input(&[0x42, 0x01]),
             Some(Event::Unknown {

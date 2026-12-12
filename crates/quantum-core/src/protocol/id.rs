@@ -10,6 +10,7 @@ pub const LIGHT_ANIMATION: u8 = 0x4C;
 pub const LIGHT_KEYFRAME: u8 = 0x4D;
 pub const HW_VERSION: u8 = 0x50;
 pub const FW_VERSION: u8 = 0x51;
+pub const BT_DEVICE_NAME: u8 = 0x5B;
 pub const SERIAL: u8 = 0x61;
 pub const SIDETONE_GET: u8 = 0x5C;
 pub const SIDETONE_SET: u8 = 0x5D;

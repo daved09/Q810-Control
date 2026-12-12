@@ -57,12 +57,26 @@ pub(crate) fn device_thread(shared: Arc<Shared>) {
                     let Some(ev) = protocol::parse_input(&data) else {
                         continue;
                     };
+                    // Give the headset a moment before reading values that changed with the event.
+                    let reread = matches!(ev, Event::Wireless(true) | Event::Bluetooth(true));
+                    if reread {
+                        std::thread::sleep(Duration::from_millis(300));
+                    }
                     let mut inner = shared.inner.lock().unwrap();
                     inner.state.status.apply(&ev);
-                    // Headset switched on / reconnected → re-read everything.
-                    if ev == Event::Wireless(true) {
-                        std::thread::sleep(Duration::from_millis(300));
-                        refresh(&mut inner);
+                    match ev {
+                        // Headset switched on / reconnected → re-read everything.
+                        Event::Wireless(true) => refresh(&mut inner),
+                        // The notification carries no name; read it separately.
+                        Event::Bluetooth(true) => {
+                            if let Some(dev) = inner.cmd_dev.as_mut() {
+                                match Headset::new(dev).bluetooth_device() {
+                                    Ok(name) => inner.state.status.bluetooth_device = name,
+                                    Err(e) => eprintln!("quantumd: Bluetooth device name: {e}"),
+                                }
+                            }
+                        }
+                        _ => {}
                     }
                     shared.publish(&inner);
                 }
