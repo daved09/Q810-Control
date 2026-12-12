@@ -175,7 +175,7 @@ and `ring`, speed 1–100, at most 10 key frames per group, effects as listed in
 ## Known limitations
 
 - Tested with a single headset/dongle and one firmware version only.
-- Unknown: which end of the balance wheel favours game vs. chat, and the lighting `start_segment` field (see [PROTOCOL.md](PROTOCOL.md#open-questions)).
+- Unknown: the lighting `start_segment` field (see [PROTOCOL.md](PROTOCOL.md#open-questions)).
 - There is no device-specific factory sound correction; the equalizer starts flat.
 - Virtual surround quality depends entirely on the chosen HRTF file.
 - Game/chat mixing: the default PipeWire profile exposes only the game output and the chat microphone. The profile

@@ -20,7 +20,7 @@ pub fn decode_auto_off(raw: u8) -> u16 {
     raw as u16 * 5
 }
 
-/// Game/chat dial: end stops 0 and 16, center 8 (measured on the device).
+/// Game/chat dial: 0 = full chat, 16 = full game, center 8 (measured on the device).
 pub const BALANCE_MAX: u8 = 16;
 
 /// Microphone state (0x67 / input 0x06): 0 = muted, 1 = active (confirmed on the device).

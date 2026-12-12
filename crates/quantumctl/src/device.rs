@@ -175,11 +175,13 @@ fn print_status(st: &Status) {
         (
             "Game/chat dial",
             opt(&st.game_chat_balance_raw, |v| {
-                format!(
-                    "{v} of {} (center {})",
-                    protocol::BALANCE_MAX,
-                    protocol::BALANCE_MAX / 2
-                )
+                let mid = protocol::BALANCE_MAX / 2;
+                let side = match v.cmp(&mid) {
+                    std::cmp::Ordering::Less => "towards chat",
+                    std::cmp::Ordering::Equal => "centered",
+                    std::cmp::Ordering::Greater => "towards game",
+                };
+                format!("{v} of {} ({side}; 0 = chat, {} = game)", protocol::BALANCE_MAX, protocol::BALANCE_MAX)
             }),
         ),
         (

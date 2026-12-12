@@ -69,7 +69,9 @@ const fwLabels = ["Dongle", "Headset-MCU", "BT (AB1568)", "USB (AB1565)"];
       <span :class="{ muted: st.mic_state_raw === 0 }">{{ st.mic_state_raw == null ? "?" : st.mic_state_raw === 0 ? "muted" : "active" }}</span>
       <span>Game/chat dial</span>
       <span class="dial" v-if="st.game_chat_balance_raw != null">
+        <span class="end">Chat</span>
         <span class="track"><span class="knob" :style="{ left: (st.game_chat_balance_raw / 16) * 100 + '%' }"></span></span>
+        <span class="end">Game</span>
         {{ st.game_chat_balance_raw }} / 16
       </span>
       <span v-else>?</span>
@@ -90,6 +92,7 @@ const fwLabels = ["Dongle", "Headset-MCU", "BT (AB1568)", "USB (AB1565)"];
 .err { margin-top: 12px; color: var(--danger); }
 .muted { color: var(--danger); font-weight: 600; }
 .dial { display: inline-flex; align-items: center; gap: 10px; }
+.end { color: var(--muted); font-size: .85em; }
 .track { position: relative; width: 140px; height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); }
 .track::after { content: ""; position: absolute; left: 50%; top: -3px; width: 1px; height: 10px; background: var(--muted); }
 .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); transition: left .15s; }

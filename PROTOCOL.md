@@ -70,7 +70,7 @@ Multi-byte values are packed, little-endian.
 | Bluetooth device name | `0x5B` | – | 63 bytes, see [Bluetooth device name](#bluetooth-device-name) | verified (connected state) |
 | Sidetone | `0x5C` | `0x5D` | `u8`: 0 = off, 1 = low, 2 = medium, 3 = high | verified (read + write) |
 | Serial number | `0x61` | – | 16 bytes ASCII, NUL-padded | verified |
-| Game/chat balance | `0x62` | – | `u8`, 0 … 16, centre 8 (set by the wheel on the headset, read-only) | verified; which end is "game" is **unknown** |
+| Game/chat balance | `0x62` | – | `u8`, 0 … 16, centre 8; 0 = full chat, 16 = full game (set by the wheel on the headset, read-only) | verified |
 | Microphone state | `0x67` | – | `u8`: **0 = muted**, 1 = active (read-only, follows the mute button) | verified |
 | Wireless link dongle ↔ headset | `0x68` | – | `u8`: 1 = connected | verified |
 | Auto power-off | `0x75` | `0x75` | `u8` in 5‑minute steps: 0 = off, 6 = 30 min, 12 = 60 min, 24 = 120 min | verified for these four values; other values untested and rejected by the software |
@@ -119,7 +119,7 @@ The report descriptor contains further feature report IDs (for example `0x50`, `
 | `0x07` | lighting on/off changed | as `0x4A` | implemented, not verified |
 | `0x08` | battery level changed | percent | verified |
 | `0x09` | wireless link changed (headset switched on/off) | 1 = connected | implemented, not fully verified |
-| `0x10` | balance wheel moved | 0 … 16 | verified |
+| `0x10` | balance wheel moved | 0 (chat) … 16 (game) | verified |
 | `0x5C` | sidetone changed | as `0x5C` | implemented, not verified |
 
 Unknown input reports are passed on as raw `Unknown { id, data }` events.
@@ -171,6 +171,5 @@ optional SOFA/HRTF spatializer and RNNoise). No vendor DSP parameters are used.
 
 ## Open questions
 
-- Direction of the game/chat balance wheel (which end of 0 … 16 favours game audio).
 - Meaning of `start_segment` in lighting key frames.
 - Behaviour of other firmware versions and of other models in the series (untested; see README).
