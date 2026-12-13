@@ -49,6 +49,12 @@ const area = computed(() => (curve.value.length ? `${path.value}L${W},${H / 2}L0
 const gridF = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
 const fmtF = (f: number) => (f >= 1000 ? `${f / 1000}k` : `${f}`);
 const preamp = computed(() => props.state.audio_status.preamp_db);
+
+// Fill of a slider: from the 0 dB center to the thumb (bipolar), as fractions from the bottom.
+const fill = (db: number) => {
+  const p = (db + 12) / 24;
+  return { "--lo": Math.min(p, 0.5), "--hi": Math.max(p, 0.5) };
+};
 </script>
 
 <template>
@@ -85,6 +91,7 @@ const preamp = computed(() => props.state.audio_status.preamp_db);
         <input
           type="range" min="-12" max="12" step="0.5" orient="vertical"
           :value="local.eq_gains[i]"
+          :style="fill(local.eq_gains[i])"
           @input="setGain(i, Number(($event.target as HTMLInputElement).value))"
           @dblclick="setGain(i, 0)"
         />
@@ -108,7 +115,30 @@ const preamp = computed(() => props.state.audio_status.preamp_db);
 .lbl { fill: var(--muted); font-size: 11px; }
 .bands { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 10px; }
 .band { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.band input { writing-mode: vertical-lr; direction: rtl; height: 170px; width: 28px; }
+/* Custom vertical slider: the native one fills from the wrong end in WebKitGTK.
+   Track fill runs from 0 dB (center) to the thumb; thumb center travels from 9px to 100% - 9px. */
+.band input {
+  --t: 9px; --track: var(--line);
+  --lo-y: calc(var(--t) + (100% - 2 * var(--t)) * var(--lo));
+  --hi-y: calc(var(--t) + (100% - 2 * var(--t)) * var(--hi));
+  -webkit-appearance: none; appearance: none;
+  writing-mode: vertical-lr; direction: rtl;
+  height: 170px; width: 28px; margin: 0; cursor: pointer; background: transparent;
+  background-image:
+    linear-gradient(var(--muted), var(--muted)),
+    linear-gradient(to top, var(--track) var(--lo-y), var(--accent) var(--lo-y), var(--accent) var(--hi-y), var(--track) var(--hi-y));
+  background-size: 14px 2px, 6px 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+.band input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #e8eaf0; border: none; box-shadow: 0 1px 3px rgb(0 0 0 / .5);
+}
+.band input:focus { outline: none; }
+.band input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); }
+.band input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #e8eaf0; border: none; }
 .val { font-variant-numeric: tabular-nums; font-size: 12px; min-height: 16px; }
 .f { color: var(--muted); font-size: 12px; }
 .foot { margin-top: 18px; }
