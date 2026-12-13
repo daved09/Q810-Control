@@ -140,6 +140,10 @@ pub enum EqCmd {
     Presets,
     /// Apply a preset
     Preset { name: String },
+    /// Save the current values as a custom preset (overwrites one with the same name)
+    Save { name: String },
+    /// Delete a custom preset
+    Delete { name: String },
     /// Custom values: 10 gains in dB (31 Hz … 16 kHz)
     Set {
         #[arg(num_args = 10, allow_negative_numbers = true)]

@@ -45,6 +45,8 @@ export interface AudioStatus {
 export interface EqPreset {
   name: string;
   gains: number[];
+  /** Saved by the user (can be deleted). */
+  custom: boolean;
 }
 
 export interface State {
@@ -82,6 +84,10 @@ export type Command =
   | { cmd: "set_lighting"; groups: LightingGroup[] }
   | { cmd: "apply_light_preset"; name: string }
   | { cmd: "set_audio"; settings: AudioSettings }
-  | { cmd: "apply_eq_preset"; name: string };
+  | { cmd: "apply_eq_preset"; name: string }
+  | { cmd: "save_eq_preset"; name: string }
+  | { cmd: "delete_eq_preset"; name: string };
+
+export const PRESET_NAME_MAX = 40;
 
 export const EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];

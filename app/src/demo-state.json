@@ -23,18 +23,18 @@
  "audio": {
   "enabled": true,
   "eq_gains": [
-   3,
-   2.5,
+   2,
    1.5,
    0.5,
    0,
-   0,
-   -0.5,
    -1,
-   -1.5,
-   -2
+   0,
+   1.5,
+   3,
+   2,
+   1
   ],
-  "eq_preset": "Warm",
+  "eq_preset": "My Gaming",
   "surround": true,
   "hrtf_file": "/usr/share/libmysofa/MIT_KEMAR_normal_pinna.sofa",
   "mic_noise_suppression": false,
@@ -71,7 +71,8 @@
     0.0,
     0.0,
     0.0
-   ]
+   ],
+   "custom": false
   },
   {
    "name": "Low End",
@@ -86,7 +87,8 @@
     0.0,
     0.0,
     0.0
-   ]
+   ],
+   "custom": false
   },
   {
    "name": "Warm",
@@ -101,7 +103,8 @@
     -1.0,
     -1.5,
     -2.0
-   ]
+   ],
+   "custom": false
   },
   {
    "name": "Bright",
@@ -116,7 +119,8 @@
     2.5,
     3.0,
     2.5
-   ]
+   ],
+   "custom": false
   },
   {
    "name": "Voice",
@@ -131,7 +135,8 @@
     2.0,
     0.5,
     -1.0
-   ]
+   ],
+   "custom": false
   },
   {
    "name": "Late Night",
@@ -146,7 +151,24 @@
     -0.5,
     -1.5,
     -2.5
-   ]
+   ],
+   "custom": false
+  },
+  {
+   "name": "My Gaming",
+   "gains": [
+    2,
+    1.5,
+    0.5,
+    0,
+    -1,
+    0,
+    1.5,
+    3,
+    2,
+    1
+   ],
+   "custom": true
   }
  ],
  "light_presets": [

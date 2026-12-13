@@ -105,6 +105,8 @@ quantumctl raw 0x51 --length 12       # read a feature report
 quantumctl eq presets
 quantumctl eq preset Warm
 quantumctl eq set -2 0 0 0 0 0 2 3 1 0
+quantumctl eq save "My Sound"          # current values as a custom preset
+quantumctl eq delete "My Sound"
 quantumctl eq show
 quantumctl audio status
 quantumctl audio surround on [--hrtf file.sofa]
@@ -144,6 +146,7 @@ The shipped presets in [`data/`](data) are simple examples with values chosen fo
 (EQ: *Flat, Low End, Warm, Bright, Voice, Late Night*; lighting: *White, Ocean, Ember, Rainbow*). They are **not**
 the manufacturer's presets.
 
+EQ presets can be saved and deleted in the GUI (*Equalizer → Save as …*) or with `quantumctl eq save/delete`.
 Own presets are read from `~/.config/quantum810/eq_presets.json` and `~/.config/quantum810/lighting_presets.json`
 in the same format as the files in `data/`. A user preset with the same name replaces a shipped one. Invalid files
 are ignored and reported in the `quantumd` log; after editing, use *refresh* (↻) in the app or restart the service.

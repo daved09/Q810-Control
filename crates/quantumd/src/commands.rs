@@ -53,6 +53,31 @@ pub(crate) fn handle(shared: &Shared, cmd: Command) -> Result<(), String> {
             s.eq_preset = Some(p.name);
             set_audio(shared, s)
         }
+        Command::SaveEqPreset { name } => {
+            let gains = shared.snapshot().audio.eq_gains;
+            let name = presets::save_eq_preset(&name, gains).map_err(|e| e.to_string())?;
+            shared.inner.lock().unwrap().state.eq_presets = presets::eq_presets();
+            let mut s = shared.snapshot().audio;
+            s.eq_preset = Some(name);
+            set_audio(shared, s)
+        }
+        Command::DeleteEqPreset { name } => {
+            presets::delete_eq_preset(&name).map_err(|e| e.to_string())?;
+            let list = presets::eq_presets();
+            let mut s = shared.snapshot().audio;
+            // A bundled preset with the same name may show up again; otherwise the
+            // current values stay, as custom ones.
+            let still = s
+                .eq_preset
+                .as_deref()
+                .and_then(|n| list.iter().find(|p| p.name.eq_ignore_ascii_case(n)))
+                .is_some_and(|p| p.gains == s.eq_gains);
+            if !still {
+                s.eq_preset = None;
+            }
+            shared.inner.lock().unwrap().state.eq_presets = list;
+            set_audio(shared, s)
+        }
         Command::SetAudio { mut settings } => {
             let (lo, hi) = presets::EQ_GAIN_RANGE;
             for g in &mut settings.eq_gains {

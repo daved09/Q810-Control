@@ -3,6 +3,7 @@
 //! A few own example presets are bundled (`data/*.json`, values chosen freely).
 //! Custom presets in the same format can be placed in `~/.config/quantum810/eq_presets.json` or
 //! `lighting_presets.json`; a custom preset with the same name replaces a bundled one.
+//! Custom EQ presets can also be saved and deleted with [`save_eq_preset`] / [`delete_eq_preset`].
 
 use std::path::PathBuf;
 
@@ -26,7 +27,13 @@ pub const EQ_GAIN_RANGE: (f32, f32) = (-12.0, 12.0);
 pub struct EqPreset {
     pub name: String,
     pub gains: [f32; 10],
+    /// Comes from the user file (can be deleted); set on loading, never written to the file.
+    #[serde(default)]
+    pub custom: bool,
 }
+
+/// Maximum length of a preset name (characters).
+pub const PRESET_NAME_MAX: usize = 40;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LightPreset {
@@ -121,7 +128,96 @@ pub fn eq_presets() -> Vec<EqPreset> {
                 .all(|g| g.is_finite() && (lo..=hi).contains(g))
         })
         .collect();
-    merge(builtin_eq_presets(), user)
+    merge(builtin_eq_presets(), mark_custom(user))
+}
+
+fn mark_custom(mut user: Vec<EqPreset>) -> Vec<EqPreset> {
+    for p in &mut user {
+        p.custom = true;
+    }
+    user
+}
+
+/// Writes the user EQ file atomically (temporary file + rename).
+fn write_user_eq(presets: &[EqPreset]) -> Result<(), Error> {
+    #[derive(Serialize)]
+    struct Entry<'a> {
+        name: &'a str,
+        gains: [f32; 10],
+    }
+    let path = user_file(USER_EQ_FILE).ok_or(Error::Io("no config directory ($HOME)".into()))?;
+    let io = |e: std::io::Error| Error::Io(format!("{}: {e}", path.display()));
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(io)?;
+    }
+    let entries: Vec<Entry> = presets
+        .iter()
+        .map(|p| Entry {
+            name: &p.name,
+            gains: p.gains,
+        })
+        .collect();
+    let json = serde_json::to_string_pretty(&entries).map_err(|e| Error::Io(e.to_string()))?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json + "\n").map_err(io)?;
+    std::fs::rename(&tmp, &path).map_err(io)
+}
+
+/// Checks and normalizes a preset name.
+pub fn clean_preset_name(name: &str) -> Result<String, Error> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(Error::InvalidValue("preset name is empty".into()));
+    }
+    if name.chars().count() > PRESET_NAME_MAX {
+        return Err(Error::InvalidValue(format!(
+            "preset name is longer than {PRESET_NAME_MAX} characters"
+        )));
+    }
+    if name.chars().any(char::is_control) {
+        return Err(Error::InvalidValue(
+            "preset name contains control characters".into(),
+        ));
+    }
+    Ok(name.to_string())
+}
+
+/// Saves the gains as a custom EQ preset; an existing custom preset with the same name
+/// (case-insensitive) is overwritten. Returns the saved name.
+/// A faulty user file is not overwritten (error instead), so no presets get lost.
+pub fn save_eq_preset(name: &str, gains: [f32; 10]) -> Result<String, Error> {
+    let name = clean_preset_name(name)?;
+    let (lo, hi) = EQ_GAIN_RANGE;
+    if !gains.iter().all(|g| g.is_finite() && (lo..=hi).contains(g)) {
+        return Err(Error::InvalidValue(format!(
+            "EQ values must be between {lo} and {hi} dB"
+        )));
+    }
+    let mut user: Vec<EqPreset> = load_user(USER_EQ_FILE)?;
+    let preset = EqPreset {
+        name: name.clone(),
+        gains,
+        custom: true,
+    };
+    match user.iter_mut().find(|p| p.name.eq_ignore_ascii_case(&name)) {
+        Some(p) => *p = preset,
+        None => user.push(preset),
+    }
+    write_user_eq(&user)?;
+    Ok(name)
+}
+
+/// Deletes a custom EQ preset. Bundled presets cannot be deleted.
+pub fn delete_eq_preset(name: &str) -> Result<(), Error> {
+    let mut user: Vec<EqPreset> = load_user(USER_EQ_FILE)?;
+    let before = user.len();
+    user.retain(|p| !p.name.eq_ignore_ascii_case(name.trim()));
+    if user.len() == before {
+        return Err(Error::InvalidValue(format!(
+            "'{name}' is not a custom EQ preset"
+        )));
+    }
+    write_user_eq(&user)
 }
 
 pub fn eq_preset(name: &str) -> Option<EqPreset> {
@@ -213,6 +309,53 @@ mod tests {
             merged.last().unwrap().groups[0].key_frames[0].start_segment,
             2
         );
+    }
+
+    #[test]
+    fn eq_preset_custom_flag() {
+        let p: Vec<EqPreset> =
+            parse(r#"[{"name":"x","gains":[0,0,0,0,0,0,0,0,0,0]}]"#, "test").unwrap();
+        assert!(!p[0].custom);
+        assert!(builtin_eq_presets().iter().all(|p| !p.custom));
+        assert!(mark_custom(p).iter().all(|p| p.custom));
+    }
+
+    #[test]
+    fn preset_names_are_checked() {
+        assert_eq!(clean_preset_name("  Mein Profil ").unwrap(), "Mein Profil");
+        assert!(clean_preset_name("   ").is_err());
+        assert!(clean_preset_name("a\nb").is_err());
+        assert!(clean_preset_name(&"x".repeat(PRESET_NAME_MAX + 1)).is_err());
+        assert!(clean_preset_name(&"ä".repeat(PRESET_NAME_MAX)).is_ok());
+    }
+
+    /// The only test that touches the config directory (via `XDG_CONFIG_HOME`).
+    #[test]
+    fn save_overwrite_and_delete_eq_preset() {
+        let dir = std::env::temp_dir().join(format!("quantum810-test-{}", std::process::id()));
+        std::env::set_var("XDG_CONFIG_HOME", &dir);
+        let mut g = [0.0; 10];
+        g[0] = 3.5;
+        assert_eq!(save_eq_preset(" Mine ", g).unwrap(), "Mine");
+        g[0] = -2.0;
+        save_eq_preset("MINE", g).unwrap();
+        let all = eq_presets();
+        let mine: Vec<_> = all.iter().filter(|p| p.custom).collect();
+        assert_eq!(mine.len(), 1);
+        assert_eq!(mine[0].name, "MINE");
+        assert_eq!(mine[0].gains[0], -2.0);
+        let file = std::fs::read_to_string(dir.join("quantum810").join(USER_EQ_FILE)).unwrap();
+        assert!(!file.contains("custom"), "{file}");
+
+        assert!(save_eq_preset("x", [13.0; 10]).is_err());
+        assert!(delete_eq_preset("Flat").is_err());
+        delete_eq_preset("mine").unwrap();
+        assert!(eq_presets().iter().all(|p| !p.custom));
+
+        // A broken user file is never overwritten.
+        std::fs::write(dir.join("quantum810").join(USER_EQ_FILE), "[oops").unwrap();
+        assert!(save_eq_preset("y", [0.0; 10]).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
