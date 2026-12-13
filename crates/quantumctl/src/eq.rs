@@ -12,11 +12,22 @@ pub fn cmd_eq(c: &EqCmd, json: bool) -> Result<()> {
         EqCmd::Presets => {
             for p in presets::eq_presets() {
                 let g: Vec<String> = p.gains.iter().map(|g| format!("{g:+}")).collect();
-                println!("{:<20} {}", p.name, g.join(" "));
+                let tag = if p.custom { " (custom)" } else { "" };
+                println!("{:<30} {}", format!("{}{tag}", p.name), g.join(" "));
             }
         }
         EqCmd::Preset { name } => {
             request(Ipc::ApplyEqPreset { name: name.clone() })?;
+        }
+        EqCmd::Save { name } => {
+            let st = request(Ipc::SaveEqPreset { name: name.clone() })?;
+            println!(
+                "Saved as '{}'",
+                st.audio.eq_preset.as_deref().unwrap_or(name)
+            );
+        }
+        EqCmd::Delete { name } => {
+            request(Ipc::DeleteEqPreset { name: name.clone() })?;
         }
         EqCmd::Set { gains } => {
             let mut arr = [0f32; 10];

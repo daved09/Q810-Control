@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { call, debounce } from "../store";
-import { EQ_FREQS, type AudioSettings, type State } from "../types";
+import { call, debounce, notify } from "../store";
+import { EQ_FREQS, PRESET_NAME_MAX, type AudioSettings, type State } from "../types";
 
 const props = defineProps<{ state: State }>();
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -31,6 +31,50 @@ function setGain(i: number, v: number) {
 
 function applyPreset(name: string) {
   call({ cmd: "apply_eq_preset", name });
+}
+
+// Saving / deleting custom presets
+const findPreset = (name: string | null) =>
+  name ? props.state.eq_presets.find((p) => p.name.toLowerCase() === name.trim().toLowerCase()) : undefined;
+const current = computed(() => findPreset(local.value.eq_preset));
+
+const saving = ref(false);
+const newName = ref("");
+const nameInput = ref<HTMLInputElement | null>(null);
+const existing = computed(() => findPreset(newName.value));
+
+function startSave() {
+  newName.value = current.value?.custom ? current.value.name : "";
+  saving.value = true;
+  setTimeout(() => nameInput.value?.focus(), 0);
+}
+
+async function save() {
+  const name = newName.value.trim();
+  if (!name) return;
+  // Slider changes may still be waiting in the debounce: send them first.
+  if (JSON.stringify(local.value.eq_gains) !== JSON.stringify(props.state.audio.eq_gains)) {
+    if (!(await call({ cmd: "set_audio", settings: local.value }))) return;
+  }
+  if (await call({ cmd: "save_eq_preset", name })) {
+    saving.value = false;
+    notify(`Preset "${name}" saved`);
+  }
+}
+
+const confirmDelete = ref(false);
+let confirmTimer: number | undefined;
+async function remove() {
+  const p = current.value;
+  if (!p?.custom) return;
+  if (!confirmDelete.value) {
+    confirmDelete.value = true;
+    clearTimeout(confirmTimer);
+    confirmTimer = window.setTimeout(() => (confirmDelete.value = false), 3000);
+    return;
+  }
+  confirmDelete.value = false;
+  if (await call({ cmd: "delete_eq_preset", name: p.name })) notify(`Preset "${p.name}" deleted`);
 }
 
 // Frequency response curve (computed in the Rust backend, same formulas as the filter)
@@ -62,19 +106,40 @@ const fill = (db: number) => {
   <p class="hint">
     10-band EQ (31 Hz to 16 kHz). It applies to the virtual outputs
     <b>Q810 Control: Game (EQ)</b> and <b>Q810 Control: 7.1 Surround</b>; changes take effect immediately.
-    Custom presets: <code>~/.config/quantum810/eq_presets.json</code>.
+    Save your own settings with <b>Save as …</b>; they are stored in
+    <code>~/.config/quantum810/eq_presets.json</code>.
   </p>
 
   <div class="card" :class="{ disabled: !state.audio.enabled }">
-    <div class="row">
+    <div class="row presets nowrap">
       <span class="label">Preset</span>
       <select :value="local.eq_preset ?? ''" @change="applyPreset(($event.target as HTMLSelectElement).value)">
         <option value="" disabled>Custom</option>
-        <option v-for="p in state.eq_presets" :key="p.name" :value="p.name">{{ p.name }}</option>
+        <optgroup label="Presets">
+          <option v-for="p in state.eq_presets.filter((p) => !p.custom)" :key="p.name" :value="p.name">{{ p.name }}</option>
+        </optgroup>
+        <optgroup v-if="state.eq_presets.some((p) => p.custom)" label="My presets">
+          <option v-for="p in state.eq_presets.filter((p) => p.custom)" :key="p.name" :value="p.name">{{ p.name }}</option>
+        </optgroup>
       </select>
       <div class="spacer"></div>
+      <button v-if="current?.custom" class="btn" :class="{ danger: confirmDelete }" @click="remove">
+        {{ confirmDelete ? "Really delete?" : "Delete" }}
+      </button>
+      <button class="btn" :disabled="saving" @click="startSave">Save as …</button>
       <button class="btn" @click="applyPreset('Flat')">Reset</button>
     </div>
+
+    <form v-if="saving" class="row presets" @submit.prevent="save" @keydown.esc="saving = false">
+      <span class="label">Name</span>
+      <input ref="nameInput" v-model="newName" type="text" :maxlength="PRESET_NAME_MAX" placeholder="e.g. My gaming sound" />
+      <button class="btn primary" type="submit" :disabled="!newName.trim()">
+        {{ existing?.custom ? "Overwrite" : "Save" }}
+      </button>
+      <button class="btn" type="button" @click="saving = false">Cancel</button>
+      <span v-if="existing?.custom" class="muted small">Replaces your preset "{{ existing.name }}".</span>
+      <span v-else-if="existing" class="muted small">Replaces the bundled preset "{{ existing.name }}" (delete yours to get it back).</span>
+    </form>
 
     <svg :viewBox="`0 0 ${W} ${H}`" class="curve" preserveAspectRatio="none">
       <line v-for="f in gridF" :key="f" :x1="x(f)" :x2="x(f)" y1="0" :y2="H" class="grid" />
@@ -143,4 +208,10 @@ const fill = (db: number) => {
 .f { color: var(--muted); font-size: 12px; }
 .foot { margin-top: 18px; }
 .muted { color: var(--muted); }
+.small { font-size: 12px; }
+.presets .label { width: 56px; flex: none; }
+.nowrap { flex-wrap: nowrap; }
+.nowrap .btn { flex: none; white-space: nowrap; }
+.presets select, .presets input[type="text"] { min-width: 0; flex: 0 1 220px; }
+button.btn.danger { border-color: var(--danger); color: var(--danger); }
 </style>

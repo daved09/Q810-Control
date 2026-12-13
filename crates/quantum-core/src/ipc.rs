@@ -51,6 +51,14 @@ pub enum Command {
     ApplyEqPreset {
         name: String,
     },
+    /// Save the current EQ gains as a custom preset (overwrites one with the same name).
+    SaveEqPreset {
+        name: String,
+    },
+    /// Delete a custom EQ preset.
+    DeleteEqPreset {
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
