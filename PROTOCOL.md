@@ -8,8 +8,8 @@ interoperate with the device on Linux. It is limited to what the Linux implement
 To be transparent about provenance:
 
 - The report IDs, value encodings and the lighting sequence were **first identified by analysing the vendor's
-  Windows software** on a Windows machine owned by the author, for the sole purpose of interoperability
-  (cf. Art. 6 of Directive 2009/24/EC). No vendor source code, binaries, configuration files, presets or other
+  Windows software** on a Windows machine owned by the author, with the goal of making the headset usable
+  under Linux. No vendor source code, binaries, configuration files, presets or other
   assets are part of this repository, and the Rust implementation was written from this protocol
   description, not from decompiled code.
 - Everything marked **verified** below was afterwards **observed and tested on the author's own device under
