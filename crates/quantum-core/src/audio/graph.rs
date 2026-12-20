@@ -18,7 +18,7 @@ fn chain_nodes(prefix: &str, settings: &AudioSettings) -> (Vec<Value>, Vec<Value
     for (i, b) in chain.iter().enumerate() {
         let name = format!("eq{prefix}{i}");
         nodes.push(json!({
-            "type": "builtin", "label": b.kind.label(), "name": name,
+            "type": "builtin", "label": "bq_peaking", "name": name,
             "control": { "Freq": b.freq, "Q": b.q, "Gain": b.gain_db }
         }));
         names.push(name);

@@ -15,7 +15,7 @@ mod pipewire;
 mod settings;
 
 pub use env::{data_dir, find_hrtf_files, rnnoise_available};
-pub use eq::{filter_chain, preamp_db, response_curve, Biquad, FilterKind};
+pub use eq::{filter_chain, preamp_db, response_curve, Biquad};
 pub use graph::{game_config, live_params, mic_config, surround_config};
 pub use pipewire::{
     jbl_nodes, pw_nodes, set_default_sink, set_default_source, set_live_params, JblNodes, PwNode,

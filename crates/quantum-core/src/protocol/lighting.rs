@@ -7,7 +7,6 @@ use super::id;
 use crate::Error;
 
 /// Steps for the GUI; the device accepts 1–100.
-pub const LIGHT_SPEEDS: [u8; 4] = [25, 50, 75, 100];
 pub const MAX_KEYFRAMES: usize = 10;
 /// Delay between two lighting reports (see PROTOCOL.md).
 pub const LIGHT_SEND_INTERVAL_MS: u64 = 5;
@@ -57,7 +56,9 @@ pub fn lighting_reports(groups: &[LightingGroup]) -> Result<Vec<Vec<u8>>, Error>
             )));
         }
         if g.key_frames.is_empty() {
-            return Err(Error::InvalidValue("lighting group without keyframes".into()));
+            return Err(Error::InvalidValue(
+                "lighting group without keyframes".into(),
+            ));
         }
         let frames = &g.key_frames[..g.key_frames.len().min(MAX_KEYFRAMES)];
         out.push(vec![

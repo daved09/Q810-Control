@@ -9,27 +9,7 @@ use super::AudioSettings;
 const SAMPLE_RATE: f64 = 48000.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum FilterKind {
-    Peaking,
-    LowShelf,
-    HighShelf,
-    HighPass,
-}
-
-impl FilterKind {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            FilterKind::Peaking => "bq_peaking",
-            FilterKind::LowShelf => "bq_lowshelf",
-            FilterKind::HighShelf => "bq_highshelf",
-            FilterKind::HighPass => "bq_highpass",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Biquad {
-    pub kind: FilterKind,
     pub freq: f64,
     pub q: f64,
     pub gain_db: f64,
@@ -42,46 +22,8 @@ impl Biquad {
         let (sin, cos) = w0.sin_cos();
         let a = 10f64.powf(self.gain_db / 40.0);
         let alpha = sin / (2.0 * self.q);
-        let (b, a_) = match self.kind {
-            FilterKind::Peaking => (
-                [1.0 + alpha * a, -2.0 * cos, 1.0 - alpha * a],
-                [1.0 + alpha / a, -2.0 * cos, 1.0 - alpha / a],
-            ),
-            FilterKind::HighPass => (
-                [(1.0 + cos) / 2.0, -(1.0 + cos), (1.0 + cos) / 2.0],
-                [1.0 + alpha, -2.0 * cos, 1.0 - alpha],
-            ),
-            FilterKind::LowShelf => {
-                let s = 2.0 * a.sqrt() * alpha;
-                (
-                    [
-                        a * ((a + 1.0) - (a - 1.0) * cos + s),
-                        2.0 * a * ((a - 1.0) - (a + 1.0) * cos),
-                        a * ((a + 1.0) - (a - 1.0) * cos - s),
-                    ],
-                    [
-                        (a + 1.0) + (a - 1.0) * cos + s,
-                        -2.0 * ((a - 1.0) + (a + 1.0) * cos),
-                        (a + 1.0) + (a - 1.0) * cos - s,
-                    ],
-                )
-            }
-            FilterKind::HighShelf => {
-                let s = 2.0 * a.sqrt() * alpha;
-                (
-                    [
-                        a * ((a + 1.0) + (a - 1.0) * cos + s),
-                        -2.0 * a * ((a - 1.0) + (a + 1.0) * cos),
-                        a * ((a + 1.0) + (a - 1.0) * cos - s),
-                    ],
-                    [
-                        (a + 1.0) - (a - 1.0) * cos + s,
-                        2.0 * ((a - 1.0) - (a + 1.0) * cos),
-                        (a + 1.0) - (a - 1.0) * cos - s,
-                    ],
-                )
-            }
-        };
+        let b = [1.0 + alpha * a, -2.0 * cos, 1.0 - alpha * a];
+        let a_ = [1.0 + alpha / a, -2.0 * cos, 1.0 - alpha / a];
         let n = a_[0];
         ([b[0] / n, b[1] / n, b[2] / n], [1.0, a_[1] / n, a_[2] / n])
     }
@@ -105,7 +47,6 @@ pub fn filter_chain(settings: &AudioSettings) -> Vec<Biquad> {
         .iter()
         .zip(settings.eq_gains)
         .map(|(&f, g)| Biquad {
-            kind: FilterKind::Peaking,
             freq: f as f64,
             q: EQ_Q as f64,
             gain_db: g as f64,
@@ -151,19 +92,11 @@ mod tests {
     #[test]
     fn peaking_hits_gain_at_center() {
         let b = Biquad {
-            kind: FilterKind::Peaking,
             freq: 1000.0,
             q: 1.0,
             gain_db: 6.0,
         };
         assert!((b.response_db(1000.0) - 6.0).abs() < 0.01);
-        let hs = Biquad {
-            kind: FilterKind::HighShelf,
-            freq: 4000.0,
-            q: std::f64::consts::FRAC_1_SQRT_2,
-            gain_db: -2.0,
-        };
-        assert!((hs.response_db(18000.0) + 2.0).abs() < 0.2);
     }
 
     #[test]

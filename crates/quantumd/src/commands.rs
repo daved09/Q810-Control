@@ -94,17 +94,61 @@ pub(crate) fn handle(shared: &Shared, cmd: Command) -> Result<(), String> {
 
 fn set_audio(shared: &Shared, settings: AudioSettings) -> Result<(), String> {
     save_settings(&settings);
-    shared.inner.lock().unwrap().state.audio = settings;
+    {
+        let mut inner = shared.inner.lock().unwrap();
+        inner.state.audio = settings;
+        shared.publish(&inner);
+    }
     reconcile_audio(shared);
     Ok(())
 }
 
 pub(crate) fn reconcile_audio(shared: &Shared) {
+    // Lock order: audio, then inner. Snapshot under the audio lock so a stale one is never applied.
+    let mut audio = shared.audio.lock().unwrap();
     let settings = shared.snapshot().audio;
-    let status = shared.audio.lock().unwrap().reconcile(&settings);
+    let status = audio.reconcile(&settings);
+    drop(audio);
     let mut inner = shared.inner.lock().unwrap();
     if inner.state.audio_status != status {
         inner.state.audio_status = status;
         shared.publish(&inner);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio_mgr::AudioManager;
+    use crate::state::Inner;
+    use quantum_core::ipc::State;
+    use std::sync::Mutex;
+
+    #[test]
+    fn set_audio_publishes_new_settings() {
+        // handle() saves settings; keep that away from the real user config.
+        let dir = std::env::temp_dir().join(format!("quantumd-test-{}", std::process::id()));
+        std::env::set_var("XDG_CONFIG_HOME", &dir);
+        let mut audio = AudioSettings::default();
+        audio.enabled = false;
+        audio.make_default = false;
+        let (tx, _) = tokio::sync::broadcast::channel(8);
+        let shared = Shared {
+            inner: Mutex::new(Inner {
+                state: State {
+                    audio: audio.clone(),
+                    ..Default::default()
+                },
+                cmd_dev: None,
+            }),
+            audio: Mutex::new(AudioManager::default()),
+            tx,
+        };
+        let mut rx = shared.tx.subscribe();
+        audio.eq_preset = Some("Test".into());
+        handle(&shared, Command::SetAudio { settings: audio }).unwrap();
+        let st = rx.try_recv().expect("state published");
+        assert_eq!(st.audio.eq_preset.as_deref(), Some("Test"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

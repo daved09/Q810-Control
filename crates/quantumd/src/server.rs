@@ -23,7 +23,7 @@ pub(crate) async fn serve_client(shared: Arc<Shared>, stream: UnixStream) {
         }
     });
     let mut lines = BufReader::new(rd).lines();
-    let mut subscribed = false;
+    let mut subscriber = None;
     while let Ok(Some(line)) = lines.next_line().await {
         let req: Request = match serde_json::from_str(&line) {
             Ok(r) => r,
@@ -37,11 +37,10 @@ pub(crate) async fn serve_client(shared: Arc<Shared>, stream: UnixStream) {
                 continue;
             }
         };
-        if req.command == Command::Subscribe && !subscribed {
-            subscribed = true;
+        if req.command == Command::Subscribe && subscriber.is_none() {
             let mut rx = shared.tx.subscribe();
             let tx = out_tx.clone();
-            tokio::spawn(async move {
+            subscriber = Some(tokio::spawn(async move {
                 loop {
                     match rx.recv().await {
                         Ok(state) => {
@@ -56,7 +55,7 @@ pub(crate) async fn serve_client(shared: Arc<Shared>, stream: UnixStream) {
                         Err(_) => break,
                     }
                 }
-            });
+            }));
         }
         let sh = shared.clone();
         let id = req.id;
@@ -75,6 +74,10 @@ pub(crate) async fn serve_client(shared: Arc<Shared>, stream: UnixStream) {
         {
             break;
         }
+    }
+    // The subscriber holds an out_tx clone; without abort the writer lingers until the next broadcast.
+    if let Some(t) = subscriber {
+        t.abort();
     }
     drop(out_tx);
     let _ = writer.await;

@@ -38,12 +38,6 @@ pub fn decode_firmware(raw: &[u8]) -> Vec<String> {
         .collect()
 }
 
-/// Serial number: ASCII, padded with null bytes.
-pub fn decode_string(raw: &[u8]) -> String {
-    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
-    String::from_utf8_lossy(&raw[..end]).trim().to_string()
-}
-
 /// Length of the Bluetooth device name report (0x5B) without the ID.
 pub const BT_DEVICE_NAME_LEN: usize = 63;
 
