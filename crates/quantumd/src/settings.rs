@@ -11,18 +11,19 @@ fn settings_path() -> PathBuf {
 }
 
 pub(crate) fn load_settings() -> AudioSettings {
-    std::fs::read_to_string(settings_path())
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    let p = settings_path();
+    let Ok(s) = std::fs::read_to_string(&p) else {
+        return AudioSettings::default();
+    };
+    serde_json::from_str(&s).unwrap_or_else(|e| {
+        eprintln!("quantumd: {} is invalid ({e}), using defaults", p.display());
+        AudioSettings::default()
+    })
 }
 
 pub(crate) fn save_settings(s: &AudioSettings) {
-    let p = settings_path();
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    if let Err(e) = std::fs::write(&p, serde_json::to_string_pretty(s).unwrap_or_default()) {
+    let json = serde_json::to_string_pretty(s).unwrap_or_default();
+    if let Err(e) = quantum_core::presets::write_atomic(&settings_path(), &json) {
         eprintln!("quantumd: settings not saved: {e}");
     }
 }

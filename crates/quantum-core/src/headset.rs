@@ -29,10 +29,6 @@ impl<T: Transport> Headset<T> {
         &mut self.t
     }
 
-    pub fn into_inner(self) -> T {
-        self.t
-    }
-
     pub fn get_u8(&mut self, report_id: u8) -> Result<u8, Error> {
         Ok(self.t.get_feature(report_id, 1)?[0])
     }
@@ -128,12 +124,6 @@ impl<T: Transport> Headset<T> {
         );
         st.errors = errors;
         st
-    }
-
-    pub fn serial(&mut self) -> Result<String, Error> {
-        Ok(protocol::decode_string(
-            &self.t.get_feature(id::SERIAL, 16)?,
-        ))
     }
 
     pub fn set_anc(&mut self, mode: Anc) -> Result<(), Error> {

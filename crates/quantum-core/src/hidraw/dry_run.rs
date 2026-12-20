@@ -6,7 +6,6 @@ use crate::Error;
 /// Writes nothing, only logs. GET returns zeros.
 #[derive(Default)]
 pub struct DryRun {
-    pub log: Vec<String>,
     pub echo: bool,
 }
 
@@ -28,6 +27,5 @@ impl DryRun {
         if self.echo {
             println!("[dry-run] {line}");
         }
-        self.log.push(line);
     }
 }

@@ -26,8 +26,16 @@ use server::{bind_socket, serve_client};
 use settings::load_settings;
 use state::{Inner, Shared};
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    // PDEATHSIG fires when the spawning *thread* exits, so blocking-pool threads must never idle out.
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_keep_alive(Duration::from_secs(u32::MAX.into()))
+        .build()?
+        .block_on(run())
+}
+
+async fn run() -> Result<()> {
     let listener = bind_socket()?;
     let (tx, _) = broadcast::channel(32);
     let state = State {

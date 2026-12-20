@@ -146,10 +146,6 @@ fn write_user_eq(presets: &[EqPreset]) -> Result<(), Error> {
         gains: [f32; 10],
     }
     let path = user_file(USER_EQ_FILE).ok_or(Error::Io("no config directory ($HOME)".into()))?;
-    let io = |e: std::io::Error| Error::Io(format!("{}: {e}", path.display()));
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(io)?;
-    }
     let entries: Vec<Entry> = presets
         .iter()
         .map(|p| Entry {
@@ -158,9 +154,19 @@ fn write_user_eq(presets: &[EqPreset]) -> Result<(), Error> {
         })
         .collect();
     let json = serde_json::to_string_pretty(&entries).map_err(|e| Error::Io(e.to_string()))?;
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, json + "\n").map_err(io)?;
-    std::fs::rename(&tmp, &path).map_err(io)
+    write_atomic(&path, &(json + "\n"))
+}
+
+/// Writes a file atomically (sibling temporary file + rename); creates the parent directory.
+pub fn write_atomic(path: &std::path::Path, contents: &str) -> Result<(), Error> {
+    let io = |e: std::io::Error| Error::Io(format!("{}: {e}", path.display()));
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(io)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    std::fs::write(&tmp, contents).map_err(io)?;
+    std::fs::rename(&tmp, path).map_err(io)
 }
 
 /// Checks and normalizes a preset name.

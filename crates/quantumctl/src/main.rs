@@ -55,10 +55,7 @@ fn run(cli: Cli) -> Result<()> {
         _ => {}
     }
     if cli.dry_run {
-        let mut h = Headset::new(DryRun {
-            echo: true,
-            ..Default::default()
-        });
+        let mut h = Headset::new(DryRun { echo: true });
         h.light_interval = Duration::ZERO;
         device::device_cmd(&mut h, &cli)
     } else {
