@@ -43,15 +43,7 @@ pub fn hex(v: &[u8]) -> String {
 
 /// Current local time as `HH:MM:SS`.
 pub fn time_hms() -> String {
-    let mut t: libc::time_t = 0;
-    let mut tm = std::mem::MaybeUninit::<libc::tm>::zeroed();
-    // SAFETY: time only writes to t, localtime_r only to tm; tm is initialized afterwards.
-    unsafe {
-        libc::time(&mut t);
-        libc::localtime_r(&t, tm.as_mut_ptr());
-        let tm = tm.assume_init();
-        format!("{:02}:{:02}:{:02}", tm.tm_hour, tm.tm_min, tm.tm_sec)
-    }
+    chrono::Local::now().format("%H:%M:%S").to_string()
 }
 
 #[cfg(test)]

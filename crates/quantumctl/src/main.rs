@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! quantumctl – unofficial control for the JBL Quantum 810 Wireless on Linux.
 //!
 //! Device commands talk directly to /dev/hidrawN (no daemon needed).
@@ -29,9 +30,14 @@ use quantum_core::{DryRun, Headset, HidRaw};
 use cli::{Cli, Cmd};
 
 fn main() -> ExitCode {
-    // Exit quietly on `quantumctl … | head` instead of panicking.
-    // SAFETY: restores the default SIGPIPE handling before any other threads exist.
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    // Exit quietly on `quantumctl … | head`: Rust ignores SIGPIPE, so println! panics on EPIPE.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.payload_as_str().is_some_and(|m| m.contains("Broken pipe")) {
+            std::process::exit(141); // 128 + SIGPIPE, like the default handler
+        }
+        default_hook(info);
+    }));
     let cli = Cli::parse();
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
