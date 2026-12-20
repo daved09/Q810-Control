@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+use rustix::process::{kill_process, set_parent_process_death_signal, Pid, Signal};
+
 use super::slot::Slot;
 
 pub(super) struct Proc {
@@ -25,10 +27,10 @@ pub(super) fn spawn(slot: Slot, conf: &serde_json::Value) -> std::io::Result<Chi
         .arg(&path)
         .stdin(Stdio::null())
         .stdout(Stdio::null());
-    // SAFETY: prctl is async-signal-safe; the filter should die together with the daemon.
+    // SAFETY: prctl is a single async-signal-safe syscall, no allocation; the filter should die with the daemon.
     unsafe {
         cmd.pre_exec(|| {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+            let _ = set_parent_process_death_signal(Some(Signal::TERM));
             Ok(())
         });
     }
@@ -36,8 +38,7 @@ pub(super) fn spawn(slot: Slot, conf: &serde_json::Value) -> std::io::Result<Chi
 }
 
 pub(super) fn stop(mut p: Proc) {
-    // SAFETY: signal to our own child process.
-    unsafe { libc::kill(p.child.id() as i32, libc::SIGTERM) };
+    let _ = kill_process(Pid::from_child(&p.child), Signal::TERM);
     for _ in 0..20 {
         if let Ok(Some(_)) = p.child.try_wait() {
             return;

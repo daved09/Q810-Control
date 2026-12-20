@@ -6,6 +6,9 @@ use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use rustix::event::{poll, PollFd, PollFlags, Timespec};
+use rustix::io::Errno;
+
 use super::discovery::find_devices;
 use super::ioctl::{hidiocgfeature, hidiocsfeature};
 use super::transport::Transport;
@@ -46,27 +49,18 @@ impl HidRaw {
 
     /// Waits up to `timeout` for an input report. `None` = no limit.
     pub fn read_input(&mut self, timeout: Option<Duration>) -> Result<Option<Vec<u8>>, Error> {
-        let mut pfd = libc::pollfd {
-            fd: self.raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        let ms = timeout
-            .map(|t| t.as_millis().min(i32::MAX as u128) as i32)
-            .unwrap_or(-1);
-        // SAFETY: pfd is a valid pollfd for the duration of the call.
-        let rc = unsafe { libc::poll(&mut pfd, 1, ms) };
-        if rc < 0 {
-            let e = io::Error::last_os_error();
-            if e.kind() == io::ErrorKind::Interrupted {
-                return Ok(None);
-            }
-            return Err(Error::Io(format!("poll: {e}")));
+        let mut fds = [PollFd::new(&self.file, PollFlags::IN)];
+        // Too large to represent → wait without limit.
+        let ts = timeout.and_then(|t| Timespec::try_from(t).ok());
+        match poll(&mut fds, ts.as_ref()) {
+            Ok(0) | Err(Errno::INTR) => return Ok(None),
+            Ok(_) => {}
+            Err(e) => return Err(Error::Io(format!("poll: {e}"))),
         }
-        if rc == 0 {
-            return Ok(None);
-        }
-        if pfd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0 {
+        if fds[0]
+            .revents()
+            .intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL)
+        {
             return Err(Error::Disconnected);
         }
         let mut buf = [0u8; 64];
